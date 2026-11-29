@@ -1,0 +1,27 @@
+# 'upload' 브랜치에 APK 를 올리면 그 버전으로 Releases 를 만든다 (이미 있으면 파일만 교체).
+# 앱의 새 버전 알림은 이 저장소의 Releases 를 본다.
+name: Publish release
+
+on:
+  push:
+    branches: [upload]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -la *.apk
+          V=$(ls BossAlarm-v*-phone.apk | head -1 | sed -E 's/BossAlarm-v(.+)-phone\.apk/\1/')
+          echo "version: $V"
+          NOTES=$(cat notes.txt 2>/dev/null || echo "핸드폰·태블릿: -phone.apk / 오래된 32비트 핸드폰: -phone32.apk / 뮤뮤플레이어 등 PC 앱플레이어: -mumu.apk")
+          gh release view "v$V" >/dev/null 2>&1 || \
+            gh release create "v$V" --target main --title "보스알림 v$V" --notes "$NOTES"
+          gh release upload "v$V" BossAlarm-v$V-*.apk --clobber
