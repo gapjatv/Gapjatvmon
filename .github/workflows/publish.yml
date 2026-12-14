@@ -19,9 +19,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ls -la *.apk
-          V=$(ls BossAlarm-v*-phone.apk | head -1 | sed -E 's/BossAlarm-v(.+)-phone\.apk/\1/')
-          echo "version: $V"
-          NOTES=$(cat notes.txt 2>/dev/null || echo "핸드폰·태블릿: -phone.apk / 오래된 32비트 핸드폰: -phone32.apk / 뮤뮤플레이어 등 PC 앱플레이어: -mumu.apk")
-          gh release view "v$V" >/dev/null 2>&1 || \
-            gh release create "v$V" --target main --title "보스알림 v$V" --notes "$NOTES"
-          gh release upload "v$V" BossAlarm-v$V-*.apk --clobber
+          # ── 배포용 '보스알림' (BossAlarm-v*.apk) → 릴리스 v3.1 처럼 ──
+          if ls BossAlarm-v*-phone.apk >/dev/null 2>&1; then
+            V=$(ls BossAlarm-v*-phone.apk | head -1 | sed -E 's/BossAlarm-v(.+)-phone\.apk/\1/')
+            echo "보스알림 version: $V"
+            NOTES=$(cat notes.txt 2>/dev/null || echo "핸드폰·태블릿: -phone.apk / 오래된 32비트 핸드폰: -phone32.apk / 뮤뮤플레이어 등 PC 앱플레이어: -mumu.apk")
+            gh release view "v$V" >/dev/null 2>&1 || \
+              gh release create "v$V" --target main --title "보스알림 v$V" --notes "$NOTES"
+            gh release upload "v$V" BossAlarm-v$V-*.apk --clobber
+          fi
+          # ── 친구 전용 '반지 보스알림' (BanjiBossAlarm-v*.apk) → 릴리스 banji-v3.1 처럼 ──
+          #    시험판(prerelease)으로 올려서 배포용 '최신 릴리스'(새 버전 알림)를 바꾸지 않는다
+          if ls BanjiBossAlarm-v*-phone.apk >/dev/null 2>&1; then
+            V=$(ls BanjiBossAlarm-v*-phone.apk | head -1 | sed -E 's/BanjiBossAlarm-v(.+)-phone\.apk/\1/')
+            echo "반지 보스알림 version: $V"
+            NOTES=$(cat notes_banji.txt 2>/dev/null || echo "반지 보스알림 — 핸드폰·태블릿: -phone.apk / 뮤뮤플레이어: -mumu.apk")
+            gh release view "banji-v$V" >/dev/null 2>&1 || \
+              gh release create "banji-v$V" --target main --prerelease --title "반지 보스알림 v$V" --notes "$NOTES"
+            gh release upload "banji-v$V" BanjiBossAlarm-v$V-*.apk --clobber
+          fi
